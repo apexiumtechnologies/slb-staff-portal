@@ -126,7 +126,7 @@ const twpBlocks = (): Block[] => [
 export const SECTIONS: Section[] = [
   {
     id: 'evisa',
-    title: 'E-Visa',
+    title: 'E-VISA',
     summary: 'Name, international passport and photograph.',
     blocks: [
       { title: 'Your details', fields: [{ kind: 'text', name: 'full_name', label: 'Full name (as on passport)', required: true }] },
@@ -139,8 +139,8 @@ export const SECTIONS: Section[] = [
       },
     ],
   },
-  { id: 'twp-sta', title: 'TWP for STA', summary: 'Temporary work permit: personal, travel and assignment details, understudies and documents.', blocks: twpBlocks() },
-  { id: 'twp-consultants', title: 'TWP for Consultants', summary: 'Temporary work permit for consultants: same details and documents as TWP for STA.', blocks: twpBlocks() },
+  { id: 'twp-sta', title: 'TWP FOR STA', summary: 'Temporary work permit: personal, travel and assignment details, understudies and documents.', blocks: twpBlocks() },
+  { id: 'twp-consultants', title: 'TWP FOR CONSULTANTS', summary: 'Temporary work permit for consultants: same details and documents as TWP FOR STA.', blocks: twpBlocks() },
   {
     id: 'ldap',
     title: 'LDAP',
@@ -227,7 +227,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'timesheet',
-    title: 'Timesheets',
+    title: 'TIMESHEET',
     summary: 'Monthly timesheets and manpower invoices. Managers only.',
     managersOnly: true,
     blocks: [],

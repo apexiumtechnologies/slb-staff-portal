@@ -36,7 +36,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<{ 
   const { t, p, e } = await searchParams;
   const base = (process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')).replace(/\/$/, '');
   const invites = await q<{ id: string; person_name: string; section: string; created_at: Date; expires_at: Date; used_at: Date | null; submission_id: string | null }>(
-    'select id, person_name, section, created_at, expires_at, used_at, submission_id from invites order by created_at desc limit 100');
+    'select id, person_name, section, created_at, expires_at, used_at, submission_id from invites where person_name <> $1 order by created_at desc limit 100', ['Self-service']);
   return (
     <>
       <Nav role={role} />

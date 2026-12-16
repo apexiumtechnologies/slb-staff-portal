@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main style={{ maxWidth: 420, paddingTop: 80 }}>
       <div className="card">
         <h1>Staff Documents Portal</h1>
-        <p className="muted">For managers and authorised staff only.</p>
+        <p className="muted">Managers only. Ask a manager for the password.</p>
         {e && <div className="alert err">{e}</div>}
         <form action={doLogin}>
           <label htmlFor="password">Password</label>

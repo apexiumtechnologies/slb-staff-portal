@@ -18,15 +18,15 @@ export default async function FormPage({ params }: { params: Promise<{ token: st
   const { token } = await params;
   const [inv] = await q<{ person_name: string; section: string; used_at: Date | null; expires_at: Date }>(
     'select person_name, section, used_at, expires_at from invites where token_hash = $1', [hashToken(token)]);
-  if (!inv) return <Closed title="Link not found" text="This link is not valid. Please ask the person who sent it for a new one." />;
-  if (inv.used_at) return <Closed title="Already submitted" text="Your information has been received, so this link is now closed. Contact the person who sent it if something needs to change." />;
-  if (inv.expires_at < new Date()) return <Closed title="Link expired" text="This link has expired. Please ask the person who sent it for a new one." />;
+  if (!inv) return <Closed title="Form not found" text="This form is not valid. Go back to the home page and open your module again." />;
+  if (inv.used_at) return <Closed title="Submitted" text="Your information has been received and saved. You cannot open it again. If you need to see it or change something, ask a manager." />;
+  if (inv.expires_at < new Date()) return <Closed title="Form expired" text="This form was open too long without being submitted. Go back to the home page and open your module again." />;
   const section = getSection(inv.section)!;
   const agreements = availableAgreements(section).map((a) => ({ ...a, href: `/api/agreement/${token}/${a.file}` }));
   return (
     <main style={{ maxWidth: 760 }}>
       <h1>{section.title}</h1>
-      <p className="muted">For {inv.person_name}. Fill in every part marked <span className="req">*</span>, attach your documents and press Submit once at the end. You can only submit once, so check everything first.</p>
+      <p className="muted">{inv.person_name === 'Self-service' ? '' : `For ${inv.person_name}. `}Fill in every part marked <span className="req">*</span>, attach your documents and press Submit once at the end. You can only submit once, so check everything first.</p>
       <FormClient token={token} sectionId={section.id} agreements={agreements} />
     </main>
   );

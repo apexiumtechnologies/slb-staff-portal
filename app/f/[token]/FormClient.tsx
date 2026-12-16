@@ -72,7 +72,7 @@ export default function FormClient({ token, sectionId, agreements }: {
     }
   }
 
-  if (done) return <div className="card"><h2>Thank you, your information has been submitted.</h2><p className="muted">This link is now closed. You can close this page.</p></div>;
+  if (done) return <div className="card"><h2>Thank you, your information has been submitted.</h2><p className="muted">It is saved. You cannot open it again; if you need to see it, ask a manager. You can close this page.</p></div>;
 
   return (
     <form onSubmit={submit} noValidate={false}>
