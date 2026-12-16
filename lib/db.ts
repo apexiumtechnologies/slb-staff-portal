@@ -1,12 +1,17 @@
 import 'server-only';
 import { Pool } from 'pg';
 
+// Vercel's Supabase integration provides POSTGRES_URL; DATABASE_URL still wins if set.
+const raw = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+// Drop sslmode from the URL so the ssl option below applies (Supabase's pooler certificate).
+const connectionString = raw.replace(/([?&])sslmode=[^&]*&?/, '$1').replace(/[?&]$/, '');
+
 const g = globalThis as unknown as { __pool?: Pool };
 export const pool =
   g.__pool ??
   new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_URL?.includes('localhost') ? undefined : { rejectUnauthorized: false },
+    connectionString,
+    ssl: connectionString.includes('localhost') ? undefined : { rejectUnauthorized: false },
     max: 5,
   });
 if (process.env.NODE_ENV !== 'production') g.__pool = pool;

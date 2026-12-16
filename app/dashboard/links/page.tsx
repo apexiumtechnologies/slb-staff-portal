@@ -34,7 +34,7 @@ async function cancelLink(formData: FormData) {
 export default async function Links({ searchParams }: { searchParams: Promise<{ t?: string; p?: string; e?: string }> }) {
   const role = await requireRole('staff');
   const { t, p, e } = await searchParams;
-  const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const base = (process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')).replace(/\/$/, '');
   const invites = await q<{ id: string; person_name: string; section: string; created_at: Date; expires_at: Date; used_at: Date | null; submission_id: string | null }>(
     'select id, person_name, section, created_at, expires_at, used_at, submission_id from invites order by created_at desc limit 100');
   return (
