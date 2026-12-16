@@ -48,3 +48,10 @@ create table if not exists audit_log (
   target text,
   at timestamptz not null default now()
 );
+-- Lock the tables against Supabase's public API. The portal connects directly and is not affected.
+alter table invites enable row level security;
+alter table submissions enable row level security;
+alter table timesheets enable row level security;
+alter table files enable row level security;
+alter table login_attempts enable row level security;
+alter table audit_log enable row level security;
