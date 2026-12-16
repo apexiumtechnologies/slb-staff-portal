@@ -39,7 +39,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<{ 
     'select id, person_name, section, created_at, expires_at, used_at, submission_id from invites where person_name <> $1 order by created_at desc limit 100', ['Self-service']);
   return (
     <>
-      <Nav role={role} />
+      <Nav role={role} active="links" />
       <main>
         <h1>Send a form link</h1>
         <p className="muted">Each link is for one person and works once. After they submit, the link closes and they cannot open their form again.</p>

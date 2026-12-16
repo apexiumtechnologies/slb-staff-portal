@@ -72,7 +72,7 @@ export default function FormClient({ token, sectionId, agreements }: {
     }
   }
 
-  if (done) return <div className="card"><h2>Thank you, your information has been submitted.</h2><p className="muted">It is saved. You cannot open it again; if you need to see it, ask a manager. You can close this page.</p></div>;
+  if (done) return <div className="card done"><div className="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></div><h2>Thank you, your information has been submitted.</h2><p className="muted">It is saved. You cannot open it again; if you need to see it, ask a manager. You can close this page.</p></div>;
 
   return (
     <form onSubmit={submit} noValidate={false}>

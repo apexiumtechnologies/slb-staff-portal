@@ -3,14 +3,19 @@ import { hashToken } from '../../../lib/tokens';
 import { getSection } from '../../../lib/sections';
 import { availableAgreements } from '../../../lib/agreements';
 import FormClient from './FormClient';
+import { PublicBar } from '../../brand';
+import { SectionIcon, IconFile } from '../../icons';
 
 export const dynamic = 'force-dynamic';
 
 function Closed({ title, text }: { title: string; text: string }) {
   return (
-    <main style={{ maxWidth: 560, paddingTop: 80 }}>
-      <div className="card"><h1>{title}</h1><p className="muted">{text}</p></div>
-    </main>
+    <>
+      <PublicBar />
+      <main style={{ maxWidth: 560, paddingTop: 64 }}>
+        <div className="card done"><div className="ic"><IconFile size={30} /></div><h1>{title}</h1><p className="muted">{text}</p><a href="/" className="btn secondary" style={{ marginTop: 8 }}>Back to modules</a></div>
+      </main>
+    </>
   );
 }
 
@@ -24,10 +29,16 @@ export default async function FormPage({ params }: { params: Promise<{ token: st
   const section = getSection(inv.section)!;
   const agreements = availableAgreements(section).map((a) => ({ ...a, href: `/api/agreement/${token}/${a.file}` }));
   return (
-    <main style={{ maxWidth: 760 }}>
-      <h1>{section.title}</h1>
+    <>
+    <PublicBar />
+    <main style={{ maxWidth: 800 }}>
+      <div className="formhead">
+        <div className="icon"><SectionIcon id={section.id} size={28} /></div>
+        <div><span className="eyebrow">Module</span><h1 style={{ margin: '2px 0 0' }}>{section.title}</h1></div>
+      </div>
       <p className="muted">{inv.person_name === 'Self-service' ? '' : `For ${inv.person_name}. `}Fill in every part marked <span className="req">*</span>, attach your documents and press Submit once at the end. You can only submit once, so check everything first.</p>
       <FormClient token={token} sectionId={section.id} agreements={agreements} />
     </main>
+    </>
   );
 }

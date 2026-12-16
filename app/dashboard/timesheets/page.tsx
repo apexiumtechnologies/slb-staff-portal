@@ -37,7 +37,7 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <Nav role={role} />
+      <Nav role={role} active="timesheets" />
       <main>
         <h1>Timesheets</h1>
         <p className="muted">Monthly timesheets and manpower invoices. Only managers can see this page.</p>

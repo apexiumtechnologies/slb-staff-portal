@@ -57,7 +57,7 @@ export default async function Record({ params }: { params: Promise<{ id: string 
 
   return (
     <>
-      <Nav role={role} />
+      <Nav role={role} active="records" />
       <main>
         <p><a href="/dashboard">← All records</a></p>
         <h1>{s.full_name}</h1>
