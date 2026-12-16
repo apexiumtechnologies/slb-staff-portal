@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <span />
         <Waves className="waves" />
       </aside>
-      <div className="form">
+      <main className="form" id="main">
         <div className="box">
           <img className="logo-sm" src="/slb-logo.png" alt="SLB" />
           <div className="lockbadge"><IconLock size={26} /></div>
@@ -46,7 +46,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </form>
           <Link href="/" className="back">← Back to modules</Link>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

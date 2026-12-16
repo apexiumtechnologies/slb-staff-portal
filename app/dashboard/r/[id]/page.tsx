@@ -58,7 +58,7 @@ export default async function Record({ params }: { params: Promise<{ id: string 
   return (
     <>
       <Nav role={role} active="records" />
-      <main>
+      <main id="main">
         <p><a href="/dashboard">← All records</a></p>
         <h1>{s.full_name}</h1>
         <p className="muted">{section.title} · submitted {s.created_at.toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })}</p>

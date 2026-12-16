@@ -40,7 +40,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <Nav role={role} active="links" />
-      <main>
+      <main id="main">
         <h1>Send a form link</h1>
         <p className="muted">Each link is for one person and works once. After they submit, the link closes and they cannot open their form again.</p>
         {t && (
@@ -66,7 +66,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<{ 
         <div className="card">
           <h2>Recent links</h2>
           <table>
-            <thead><tr><th>Person</th><th>Section</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th scope="col">Person</th><th scope="col">Section</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
             <tbody>
               {invites.map((i) => {
                 const expired = !i.used_at && i.expires_at < new Date();

@@ -60,7 +60,7 @@ export default function Home() {
         </div>
       </div>
 
-      <main>
+      <main id="main">
         <div className="section-head">
           <div>
             <span className="eyebrow">Modules</span>

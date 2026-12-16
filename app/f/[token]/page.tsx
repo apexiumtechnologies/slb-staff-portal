@@ -12,7 +12,7 @@ function Closed({ title, text }: { title: string; text: string }) {
   return (
     <>
       <PublicBar />
-      <main style={{ maxWidth: 560, paddingTop: 64 }}>
+      <main id="main" style={{ maxWidth: 560, paddingTop: 64 }}>
         <div className="card done"><div className="ic"><IconFile size={30} /></div><h1>{title}</h1><p className="muted">{text}</p><a href="/" className="btn secondary" style={{ marginTop: 8 }}>Back to modules</a></div>
       </main>
     </>
@@ -31,7 +31,7 @@ export default async function FormPage({ params }: { params: Promise<{ token: st
   return (
     <>
     <PublicBar />
-    <main style={{ maxWidth: 800 }}>
+    <main id="main" style={{ maxWidth: 1080 }}>
       <div className="formhead">
         <div className="icon"><SectionIcon id={section.id} size={28} /></div>
         <div><span className="eyebrow">Module</span><h1 style={{ margin: '2px 0 0' }}>{section.title}</h1></div>

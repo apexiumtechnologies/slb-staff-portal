@@ -27,7 +27,7 @@ export default async function Records({ searchParams }: { searchParams: Promise<
   return (
     <>
       <Nav role={role} active="records" />
-      <main>
+      <main id="main">
         <div className="page-head">
           <div>
             <span className="eyebrow">Overview</span>
@@ -75,7 +75,7 @@ export default async function Records({ searchParams }: { searchParams: Promise<
             </div>
           ) : (
             <table>
-              <thead><tr><th>Name</th><th>Module</th><th>Submitted</th><th>Documents</th><th></th></tr></thead>
+              <thead><tr><th scope="col">Name</th><th scope="col">Module</th><th scope="col">Submitted</th><th scope="col">Documents</th><th scope="col"></th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
