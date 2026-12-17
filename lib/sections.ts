@@ -140,77 +140,16 @@ export const SECTIONS: Section[] = [
   {
     id: 'ldap',
     title: 'LDAP',
-    summary: 'LDAP SAP contractor registration, documents and signed agreements.',
+    summary: 'Download, fill in and upload the LDAP forms, and attach your documents.',
     agreements: [
+      { file: 'ldap-sap-contractor-registration.pdf', label: 'LDAP SAP Contractor Registration', field: 'ldap_registration', uploadLabel: 'Completed LDAP SAP Contractor Registration' },
       { file: 'non-employee-access-agreement.pdf', label: 'Non-Employee Access Agreement', field: 'signed_access_agreement', uploadLabel: 'Signed Non-Employee Access Agreement' },
       { file: 'naw-ip-confidentiality-agreement.pdf', label: 'NAW Contractor Intellectual Property and Confidential Information Agreement', field: 'signed_ip_agreement', uploadLabel: 'Signed NAW Contractor Intellectual Property and Confidential Information Agreement' },
     ],
-    downloadsTitle: 'Agreements',
-    downloadsIntro: 'Download each agreement, fill it in and sign it, then upload the signed copy. A clear scan or photo is fine.',
+    downloadsTitle: 'LDAP forms',
+    downloadsIntro: 'Download each form, fill it in and sign it, then upload the completed copy. A clear scan or photo is fine.',
     blocks: [
-      {
-        title: 'Personal details (LDAP SAP contractor registration)',
-        fields: [
-          { kind: 'text', name: 'forenames', label: 'Forenames', required: true },
-          { kind: 'text', name: 'surname', label: 'Surname', required: true },
-          { kind: 'text', name: 'job_code', label: 'Job code' },
-          { kind: 'text', name: 'job_title', label: 'Job title', required: true },
-          { kind: 'text', name: 'nationality', label: 'Nationality', required: true },
-          { kind: 'date', name: 'date_of_birth', label: 'Date of birth', required: true },
-          { kind: 'select', name: 'gender', label: 'Gender', options: ['Male', 'Female'], required: true },
-          { kind: 'text', name: 'place_of_birth', label: 'Place of birth (city and country)', required: true },
-          { kind: 'select', name: 'family_status', label: 'Family status', options: ['Single', 'Married', 'Divorced', 'Widowed'], required: true },
-          { kind: 'date', name: 'date_of_marriage', label: 'Date of marriage (if married)' },
-          { kind: 'textarea', name: 'current_address', label: 'Current address', required: true },
-          { kind: 'text', name: 'postcode', label: 'Postcode' },
-          { kind: 'text', name: 'driving_licence', label: 'Driving licence number' },
-          { kind: 'tel', name: 'telephone', label: 'Telephone number', required: true },
-          { kind: 'email', name: 'email', label: 'Email address', required: true },
-        ],
-      },
-      {
-        title: 'Dependants', intro: 'Leave blank if none.',
-        fields: [{
-          kind: 'group', name: 'dependants', label: 'Dependant', count: 3,
-          fields: [
-            { kind: 'text', name: 'full_name', label: 'Full name' },
-            { kind: 'date', name: 'date_of_birth', label: 'Date of birth' },
-            { kind: 'text', name: 'place_of_birth', label: 'Place of birth' },
-            { kind: 'text', name: 'relationship', label: 'Relationship' },
-          ],
-        }],
-      },
-      {
-        title: 'Next of kin or emergency contact',
-        fields: [
-          { kind: 'text', name: 'nok_name', label: 'Name', required: true },
-          { kind: 'text', name: 'nok_relationship', label: 'Relationship', required: true },
-          { kind: 'textarea', name: 'nok_address', label: 'Address', required: true },
-          { kind: 'tel', name: 'nok_day_phone', label: 'Day telephone', required: true },
-          { kind: 'tel', name: 'nok_evening_phone', label: 'Evening telephone' },
-        ],
-      },
-      {
-        title: 'Contract and assignment details', intro: 'Your supervisor may help you complete this part.',
-        fields: [
-          { kind: 'select', name: 'contractor_type', label: 'Contractor type', required: true, options: [
-            'Retained for advising (lawyers, marketing, media advisers)',
-            'Joint venture (SLB holds less than 50% ownership)',
-            'Engaged in generating activities (field drivers, operators, wellsite staff)',
-            'Office access requestor (cleaners, canteen staff)',
-            'Engaged in support activities requiring intranet',
-          ] },
-          { kind: 'select', name: 'contract_relationship', label: 'Contract', required: true, options: ['Direct contractual relationship with third party', 'Direct contractual relationship with SLB'] },
-          { kind: 'select', name: 'contract_term', label: 'Contract term', required: true, options: ['Long term (more than 3 months)', 'Short term (less than 3 months)'] },
-          { kind: 'date', name: 'start_date', label: 'Starting date', required: true },
-          { kind: 'date', name: 'end_date', label: 'Ending date', required: true },
-          { kind: 'text', name: 'assignment_location', label: 'Assignment (city and country)', required: true },
-          { kind: 'text', name: 'segment', label: 'Segment' },
-          { kind: 'text', name: 'sub_segment', label: 'Sub-segment' },
-          { kind: 'text', name: 'manager_name', label: 'Manager name', required: true },
-          { kind: 'text', name: 'personnel_manager', label: 'Personnel manager' },
-        ],
-      },
+      { title: 'Your details', fields: [{ kind: 'text', name: 'full_name', label: 'Full name', required: true }] },
       {
         title: 'Documents', intro: 'PDF, JPG or PNG, up to 10 MB each.',
         fields: [
@@ -245,7 +184,6 @@ export function allFields(section: Section): Field[] {
 /** The person's display name for a submission. */
 export function nameFrom(section: Section, data: Record<string, unknown>): string {
   const s = (k: string) => (typeof data[k] === 'string' ? (data[k] as string).trim() : '');
-  if (section.id === 'evisa') return s('full_name');
-  if (section.id === 'ldap') return [s('forenames'), s('surname')].filter(Boolean).join(' ');
+  if (section.id === 'evisa' || section.id === 'ldap') return s('full_name') || [s('forenames'), s('surname')].filter(Boolean).join(' ');
   return [s('first_name'), s('middle_name'), s('surname')].filter(Boolean).join(' ');
 }

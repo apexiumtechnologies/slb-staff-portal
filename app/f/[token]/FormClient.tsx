@@ -14,12 +14,13 @@ const fmtSize = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1
 
 /** Checks one chosen file and returns an error message, or '' when it is fine. */
 /** Some browsers give an Excel file no type, so fall back to its extension. */
-const typeOf = (f: File) => f.type || (/\.xlsx$/i.test(f.name) ? XLSX : '');
+const EXT: Record<string, string> = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', xlsx: XLSX };
+const typeOf = (f: File) => f.type || EXT[(f.name.split('.').pop() ?? '').toLowerCase()] || '';
 
 function fileProblem(f: File, excel = false) {
   if (f.size > MAX) return `"${f.name}" is larger than 10 MB. Please reduce it and choose it again.`;
   if (excel && typeOf(f) !== XLSX) return `"${f.name}" must be the completed Excel (.xlsx) form.`;
-  if (!excel && !TYPES.includes(f.type)) return `"${f.name}" must be a PDF, JPG or PNG file.`;
+  if (!excel && !TYPES.includes(typeOf(f))) return `"${f.name}" must be a PDF, JPG or PNG file.`;
   return '';
 }
 
