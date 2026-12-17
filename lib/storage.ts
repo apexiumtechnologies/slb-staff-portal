@@ -90,7 +90,7 @@ export async function createUploadUrl(key: string): Promise<string> {
     const { data, error } = await sb().storage.from(bucket).createSignedUploadUrl(key);
     if (error || !data) {
       console.error('createSignedUploadUrl failed', { bucket, message: error?.message });
-      throw new Error('Could not prepare upload');
+      throw new Error('Could not prepare upload: ' + (error?.message ?? 'no data'));
     }
     return data.signedUrl;
   }
