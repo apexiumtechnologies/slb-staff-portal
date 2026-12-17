@@ -48,6 +48,9 @@ create table if not exists audit_log (
   target text,
   at timestamptz not null default now()
 );
+create index if not exists files_submission_id_idx on files (submission_id);
+create index if not exists files_timesheet_id_idx on files (timesheet_id);
+
 -- Lock the tables against Supabase's public API. The portal connects directly and is not affected.
 alter table invites enable row level security;
 alter table submissions enable row level security;
