@@ -36,31 +36,49 @@ export async function requireRole(min: Role): Promise<Role> {
   return role;
 }
 
-async function clientKey() {
+/** The visitor's address as set by the hosting platform (Vercel overwrites x-forwarded-for). */
+export async function clientAddress() {
   const h = await headers();
-  return (h.get('x-forwarded-for') || h.get('x-real-ip') || 'local').split(',')[0].trim();
+  return (h.get('x-real-ip') || h.get('x-forwarded-for') || 'local').split(',')[0].trim();
 }
 
-/** Checks the password against both shared passwords. Locks the address out after repeated failures. */
+const lockedMessage = (until: Date) =>
+  `Too many wrong attempts. Try again after ${until.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })}.`;
+
+/**
+ * Checks the password against both shared passwords. Locks the address out after repeated failures.
+ * Each attempt is counted in one atomic database statement before the password is checked,
+ * so many guesses sent at the same moment are all counted.
+ */
 export async function login(password: string): Promise<{ ok: true; role: Role } | { ok: false; error: string }> {
-  const key = await clientKey();
-  const [row] = await q<{ failures: number; locked_until: Date | null }>('select failures, locked_until from login_attempts where key = $1', [key]);
-  if (row?.locked_until && row.locked_until > new Date()) {
-    return { ok: false, error: `Too many wrong attempts. Try again after ${row.locked_until.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })}.` };
-  }
+  const key = await clientAddress();
+  const [row] = await q<{ failures: number; locked_until: Date | null }>(
+    `insert into login_attempts (key, failures, locked_until) values ($1, 1, null)
+     on conflict (key) do update set
+       failures = case when login_attempts.locked_until is not null and login_attempts.locked_until <= now() then 1 else login_attempts.failures + 1 end,
+       locked_until = case when login_attempts.locked_until is not null and login_attempts.locked_until <= now() then null else login_attempts.locked_until end
+     returning failures, locked_until`,
+    [key],
+  );
+  if (row.locked_until && row.locked_until > new Date()) return { ok: false, error: lockedMessage(row.locked_until) };
+
+  const lock = async () => {
+    const [l] = await q<{ locked_until: Date }>(
+      `update login_attempts set locked_until = coalesce(locked_until, now() + make_interval(mins => $2)) where key = $1 returning locked_until`,
+      [key, LOCK_MINUTES],
+    );
+    return l?.locked_until ?? new Date(Date.now() + LOCK_MINUTES * 60_000);
+  };
+  // Over the limit already (for example a burst of parallel guesses): refuse without checking the password.
+  if (row.failures > MAX_FAILURES) return { ok: false, error: lockedMessage(await lock()) };
+
   let role: Role | null = null;
   if (process.env.MANAGER_PASSWORD_HASH && (await bcrypt.compare(password, process.env.MANAGER_PASSWORD_HASH))) role = 'manager';
   else if (process.env.STAFF_PASSWORD_HASH && (await bcrypt.compare(password, process.env.STAFF_PASSWORD_HASH))) role = 'staff';
 
   if (!role) {
-    const failures = (row?.failures ?? 0) + 1;
-    const locked = failures >= MAX_FAILURES ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
-    await q(
-      `insert into login_attempts (key, failures, locked_until) values ($1, $2, $3)
-       on conflict (key) do update set failures = $2, locked_until = $3`,
-      [key, locked ? 0 : failures, locked],
-    );
-    return { ok: false, error: locked ? `Too many wrong attempts. Locked for ${LOCK_MINUTES} minutes.` : 'Wrong password.' };
+    if (row.failures >= MAX_FAILURES) { await lock(); return { ok: false, error: `Too many wrong attempts. Locked for ${LOCK_MINUTES} minutes.` }; }
+    return { ok: false, error: 'Wrong password.' };
   }
   await q('delete from login_attempts where key = $1', [key]);
   const token = await new SignJWT({ role }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${HOURS}h`).sign(secret());

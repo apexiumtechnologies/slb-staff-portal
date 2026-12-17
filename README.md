@@ -7,7 +7,7 @@ Built by Apexium Technologies Ltd for the client's staff onboarding and work per
 - **Worker forms, one link per person.** Staff create a link for a named person and a section (E-Visa, TWP for STA, TWP for Consultants or LDAP) and send it, for example on WhatsApp. The person fills in the form, uploads their documents and submits once. The link then closes for good.
 - **Records area.** Managers and authorised staff sign in with the shared staff password, search by name or section, view each record and download its documents.
 - **Timesheets.** Managers sign in with the separate manager password and keep monthly timesheets and manpower invoices. Staff cannot see this section or its files.
-- **Agreements.** LDAP links offer the blank agreements to download, sign and upload. The agreements are only served to someone holding a live link.
+- **Agreements.** LDAP links offer the blank agreements to download, sign and upload. Anyone who opens the LDAP module can download the blank templates, so treat them as public. Signed copies go to private storage.
 
 ## Security in this build
 

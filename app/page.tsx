@@ -3,18 +3,38 @@ import Link from 'next/link';
 import { q } from '../lib/db';
 import { newToken, hashToken } from '../lib/tokens';
 import { WORKER_SECTIONS, allFields, type Section } from '../lib/sections';
+import { clientAddress } from '../lib/auth';
 import { SectionIcon, IconArrow, IconCheck, IconForm, IconUpload, IconShield, IconLock } from './icons';
 import { Waves, HeroArt } from './brand';
 
 export const dynamic = 'force-dynamic';
 
 const SELF_SERVICE = 'Self-service';
+// Opening a form is free, so it is capped to stop a script filling storage and the records list.
+const PER_ADDRESS_PER_HOUR = 30;
+const ALL_PER_HOUR = 600;
+
+/** Counts one form opening against a key in a one-hour window, in one atomic statement. Returns the new count. */
+async function countOpening(key: string) {
+  const [r] = await q<{ failures: number }>(
+    `insert into login_attempts (key, failures, locked_until) values ($1, 1, now() + interval '1 hour')
+     on conflict (key) do update set
+       failures = case when login_attempts.locked_until <= now() then 1 else login_attempts.failures + 1 end,
+       locked_until = case when login_attempts.locked_until <= now() then now() + interval '1 hour' else login_attempts.locked_until end
+     returning failures`, [key]);
+  return r.failures;
+}
 
 /** Opens a fresh form for one person. It closes after they submit, so they cannot see their information again. */
 async function start(formData: FormData) {
   'use server';
   const section = String(formData.get('section') ?? '');
   if (!WORKER_SECTIONS.some((s) => s.id === section)) redirect('/');
+  const mine = await countOpening('open:' + (await clientAddress()));
+  const all = await countOpening('open:all');
+  if (mine > PER_ADDRESS_PER_HOUR || all > ALL_PER_HOUR) redirect('/?busy=1');
+  // Tidy up forms that were opened but never submitted and have expired.
+  await q(`delete from invites where person_name = $1 and used_at is null and expires_at < now() - interval '7 days'`, [SELF_SERVICE]);
   const token = newToken();
   await q(`insert into invites (token_hash, person_name, section, expires_at) values ($1, $2, $3, now() + interval '1 day')`,
     [hashToken(token), SELF_SERVICE, section]);
@@ -26,7 +46,8 @@ function documents(s: Section) {
   return allFields(s).filter((f) => f.kind === 'file').map((f) => f.label.replace(/\s*\(.*\)$/, ''));
 }
 
-export default function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ busy?: string }> }) {
+  const { busy } = await searchParams;
   return (
     <>
       <section className="hero">
@@ -69,6 +90,7 @@ export default function Home() {
           <p className="muted" style={{ margin: 0 }}>Have your documents ready before you start.</p>
         </div>
 
+        {busy && <div className="alert err" role="alert">Too many forms have been opened from this connection in the last hour. Please try again later, or ask a manager to send you a link.</div>}
         <div className="modules">
           {WORKER_SECTIONS.map((s) => {
             const docs = documents(s);

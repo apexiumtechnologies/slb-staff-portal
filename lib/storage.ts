@@ -9,6 +9,13 @@ const useSupabase = !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_
 const bucket = process.env.SUPABASE_BUCKET || 'portal-files';
 const localRoot = path.join(process.cwd(), 'data', 'uploads');
 
+/** The on-disk path for a storage key. Refuses any key that would leave the upload folder. */
+function localPath(key: string) {
+  const p = path.resolve(localRoot, key);
+  if (!p.startsWith(localRoot + path.sep)) throw new Error('Invalid storage key');
+  return p;
+}
+
 function sb() {
   return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 }
@@ -19,9 +26,10 @@ export async function putFile(key: string, data: Buffer, mime: string) {
     if (error) throw new Error('Upload failed: ' + error.message);
     return;
   }
-  const p = path.join(localRoot, key);
+  const p = localPath(key);
   await fs.mkdir(path.dirname(p), { recursive: true });
-  await fs.writeFile(p, data);
+  // 'wx': never overwrite, so a file cannot be replaced after it has been checked (matches upsert: false above).
+  await fs.writeFile(p, data, { flag: 'wx' });
 }
 
 export async function getFile(key: string): Promise<Buffer> {
@@ -30,17 +38,22 @@ export async function getFile(key: string): Promise<Buffer> {
     if (error || !data) throw new Error('Download failed');
     return Buffer.from(await data.arrayBuffer());
   }
-  return fs.readFile(path.join(localRoot, key));
+  return fs.readFile(localPath(key));
 }
 
 export async function deleteFiles(keys: string[]) {
   if (!keys.length) return;
   if (useSupabase) { await sb().storage.from(bucket).remove(keys); return; }
-  await Promise.all(keys.map((k) => fs.rm(path.join(localRoot, k), { force: true })));
+  await Promise.all(keys.map((k) => fs.rm(localPath(k), { force: true })));
 }
 
 import crypto from 'node:crypto';
-const sign = (s: string) => crypto.createHmac('sha256', process.env.SESSION_SECRET || 'dev').update(s).digest('hex');
+function signingKey() {
+  const s = process.env.SESSION_SECRET;
+  if (!s || s.length < 32) throw new Error('SESSION_SECRET is missing or too short');
+  return s;
+}
+const sign = (s: string) => crypto.createHmac('sha256', signingKey()).update(s).digest('hex');
 
 /**
  * A short-lived address the browser can upload one file to directly.
@@ -58,7 +71,9 @@ export async function createUploadUrl(key: string): Promise<string> {
 }
 
 export function verifyLocalUpload(key: string, exp: string, sig: string) {
-  return Number(exp) > Date.now() && crypto.timingSafeEqual(Buffer.from(sign(key + exp)), Buffer.from(sig.padEnd(64).slice(0, 64)));
+  const expected = Buffer.from(sign(key + exp));
+  const given = Buffer.from(String(sig));
+  return Number(exp) > Date.now() && given.length === expected.length && crypto.timingSafeEqual(expected, given);
 }
 
 /** Size and first bytes of a stored file, to check it after a direct upload. */

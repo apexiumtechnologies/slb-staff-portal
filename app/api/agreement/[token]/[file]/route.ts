@@ -6,7 +6,9 @@ import { hashToken } from '../../../../../lib/tokens';
 import { getSection } from '../../../../../lib/sections';
 import { AGREEMENTS_DIR, availableAgreements } from '../../../../../lib/agreements';
 
-// The blank agreements are the client's private documents, so they are only served to someone holding a live form link.
+// The blank agreements are served to anyone holding a live LDAP form. Because anyone can open the LDAP module
+// (the client chose open self-service), the blank templates are effectively public. They hold no personal data;
+// only the signed copies, which go to private storage, are confidential.
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string; file: string }> }) {
   const { token, file } = await params;
   const [inv] = await q<{ section: string }>(
