@@ -45,7 +45,8 @@ On Vercel, paste the hashes as they are. In a local `.env.local` file, write eac
 ### 4. Agreements
 Blank agreement PDFs live in `private/agreements/` (never in `public/`):
 - `non-employee-access-agreement.pdf` (included)
-- `naw-ip-confidentiality-agreement.pdf` (**still needed from the client**). Add the file with exactly this name and redeploy. Until then the LDAP form does not ask for it.
+- `naw-ip-confidentiality-agreement.pdf` (included)
+- `twp-single-entry-form.xlsx` (included): the client's TWP single entry form. Both TWP modules offer it to download, and require the completed Excel file back.
 
 ### 5. Local development
 ```

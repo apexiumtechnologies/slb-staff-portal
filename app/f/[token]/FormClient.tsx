@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { getSection, type Field } from '../../../lib/sections';
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
+const ACCEPT_XLSX = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const MAX = 10 * 1024 * 1024;
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
@@ -11,23 +13,28 @@ const errId = (name: string) => `${name}-error`.replace(/[^a-zA-Z0-9_-]/g, '_');
 const fmtSize = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 /** Checks one chosen file and returns an error message, or '' when it is fine. */
-function fileProblem(f: File) {
+/** Some browsers give an Excel file no type, so fall back to its extension. */
+const typeOf = (f: File) => f.type || (/\.xlsx$/i.test(f.name) ? XLSX : '');
+
+function fileProblem(f: File, excel = false) {
   if (f.size > MAX) return `"${f.name}" is larger than 10 MB. Please reduce it and choose it again.`;
-  if (!TYPES.includes(f.type)) return `"${f.name}" must be a PDF, JPG or PNG file.`;
+  if (excel && typeOf(f) !== XLSX) return `"${f.name}" must be the completed Excel (.xlsx) form.`;
+  if (!excel && !TYPES.includes(f.type)) return `"${f.name}" must be a PDF, JPG or PNG file.`;
   return '';
 }
 
 function FileInput({ f, name, req, error, onError }: { f: Field; name: string; req: boolean; error?: string; onError: (n: string, m: string) => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const multiple = f.kind === 'file' && f.multiple;
+  const excel = f.kind === 'file' && !!f.excel;
   return (
     <div className={`drop ${files.length ? 'has' : ''} ${error ? 'bad' : ''}`}>
-      <input id={name} name={name} type="file" accept={ACCEPT} required={req} multiple={multiple}
+      <input id={name} name={name} type="file" accept={excel ? ACCEPT_XLSX : ACCEPT} required={req} multiple={multiple}
         aria-invalid={error ? true : undefined} aria-describedby={error ? errId(name) : undefined}
         onChange={(e) => {
           const list = Array.from(e.currentTarget.files ?? []);
           setFiles(list);
-          const bad = list.map(fileProblem).find(Boolean) ?? '';
+          const bad = list.map((x) => fileProblem(x, excel)).find(Boolean) ?? '';
           onError(name, bad);
         }} />
       <div className="drop-body" aria-hidden="true">
@@ -39,7 +46,7 @@ function FileInput({ f, name, req, error, onError }: { f: Field; name: string; r
         <span className="drop-text">
           {files.length
             ? <><b>{files.length === 1 ? files[0].name : `${files.length} files chosen`}</b><small>{fmtSize(files.reduce((a, x) => a + x.size, 0))} · tap to change</small></>
-            : <><b>Choose file{multiple ? 's' : ''}</b><small>PDF, JPG or PNG, up to 10 MB{multiple ? ' each. You can select several.' : ''}</small></>}
+            : <><b>Choose file{multiple ? 's' : ''}</b><small>{excel ? 'Excel (.xlsx)' : 'PDF, JPG or PNG'}, up to 10 MB{multiple ? ' each. You can select several.' : ''}</small></>}
         </span>
       </div>
     </div>
@@ -72,7 +79,7 @@ function Input({ f, prefix = '', errors, onError }: { f: Field; prefix?: string;
 }
 
 export default function FormClient({ token, sectionId, agreements }: {
-  token: string; sectionId: string; agreements: { file: string; label: string; field: string; href: string }[];
+  token: string; sectionId: string; agreements: { file: string; label: string; field: string; uploadLabel: string; excel?: boolean; href: string }[];
 }) {
   const section = getSection(sectionId)!;
   const [busy, setBusy] = useState(false);
@@ -85,7 +92,7 @@ export default function FormClient({ token, sectionId, agreements }: {
   const doneRef = useRef<HTMLDivElement>(null);
 
   const setFieldError = (n: string, m: string) => setErrors((e) => { const x = { ...e }; if (m) x[n] = m; else delete x[n]; return x; });
-  const steps = [...section.blocks.map((b) => b.title), ...(agreements.length ? ['Agreements'] : []), 'Confirm and submit'];
+  const steps = [...section.blocks.map((b) => b.title), ...(agreements.length ? [section.downloadsTitle ?? 'Agreements'] : []), 'Confirm and submit'];
   const stepId = (i: number) => `step-${i + 1}`;
   // Opening a module from further down the home page should start at the top of the form.
   useEffect(() => { if (!location.hash) window.scrollTo(0, 0); }, []);
@@ -109,7 +116,7 @@ export default function FormClient({ token, sectionId, agreements }: {
     for (const [k, v] of fd.entries()) {
       if (v instanceof File) {
         if (v.size === 0) continue;
-        const p = fileProblem(v);
+        const p = fileProblem(v, agreements.some((a) => a.field === k && a.excel));
         if (p) { setFieldError(k, p); document.getElementById(k)?.focus(); return fail(p); }
         toUpload.push({ field: k, file: v });
       } else fields[k] = v;
@@ -121,10 +128,10 @@ export default function FormClient({ token, sectionId, agreements }: {
         const { field, file } = toUpload[i];
         setStage(`Uploading ${i + 1} of ${toUpload.length}: ${file.name}`);
         setProgress(Math.round((i / Math.max(toUpload.length, 1)) * 100));
-        const r = await fetch(`/api/upload-url/${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: file.type, size: file.size }) });
+        const r = await fetch(`/api/upload-url/${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: typeOf(file), size: file.size }) });
         const j = await r.json().catch(() => ({ error: 'The server did not respond properly. Please try again in a few minutes.' }));
         if (!r.ok) throw new Error(j.error || 'Upload could not start.');
-        const put = await fetch(j.url, { method: 'PUT', headers: { 'content-type': file.type }, body: file });
+        const put = await fetch(j.url, { method: 'PUT', headers: { 'content-type': typeOf(file) }, body: file });
         if (!put.ok) throw new Error(`"${file.name}" failed to upload. Please try again.`);
         uploaded.push({ field, key: j.key, name: file.name });
       }
@@ -185,8 +192,8 @@ export default function FormClient({ token, sectionId, agreements }: {
           <section className="card formcard" id={stepId(section.blocks.length)} aria-labelledby="agreements-h">
             <div className="formcard-head">
               <span className="stepno">Section {section.blocks.length + 1} of {steps.length}</span>
-              <h2 id="agreements-h">Agreements</h2>
-              <p className="muted">Download each agreement, fill it in and sign it, then upload the signed copy. A clear scan or photo is fine.</p>
+              <h2 id="agreements-h">{section.downloadsTitle ?? 'Agreements'}</h2>
+              {section.downloadsIntro && <p className="muted">{section.downloadsIntro}</p>}
             </div>
             {agreements.map((a) => (
               <div key={a.field} className="agreement">
@@ -194,7 +201,7 @@ export default function FormClient({ token, sectionId, agreements }: {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19.5h16" /></svg>
                   Download: {a.label}
                 </a>
-                <Input f={{ kind: 'file', name: a.field, label: `Signed ${a.label}`, required: true }} errors={errors} onError={setFieldError} />
+                <Input f={{ kind: 'file', name: a.field, label: a.uploadLabel, required: true, excel: a.excel }} errors={errors} onError={setFieldError} />
               </div>
             ))}
           </section>

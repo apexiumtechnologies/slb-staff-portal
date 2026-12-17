@@ -26,4 +26,10 @@ export function sniffTimesheet(buf: Buffer): string | null {
   return null;
 }
 
+export const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+/** Completed Excel forms (the TWP single entry form): an xlsx is a zip file. */
+export function sniffExcel(buf: Buffer): string | null {
+  return buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04 ? XLSX : null;
+}
+
 export const safeName = (n: string) => n.replace(/[^\w.\- ]+/g, '_').slice(0, 120) || 'file';

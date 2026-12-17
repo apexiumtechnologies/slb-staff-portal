@@ -4,7 +4,7 @@ import { hashToken } from '../../../../lib/tokens';
 import { getSection, nameFrom, type Field } from '../../../../lib/sections';
 import { availableAgreements } from '../../../../lib/agreements';
 import { inspectFile } from '../../../../lib/storage';
-import { MAX_BYTES, sniff, safeName } from '../../../../lib/files';
+import { MAX_BYTES, sniff, sniffExcel, safeName } from '../../../../lib/files';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -37,7 +37,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       const v = fields[key];
       return typeof v === 'string' ? v.trim().slice(0, f.kind === 'textarea' ? 4000 : 300) : '';
     };
-    const fileDefs: { name: string; label: string; required: boolean }[] = [];
+    const fileDefs: { name: string; label: string; required: boolean; excel?: boolean }[] = [];
     for (const b of section.blocks) for (const f of b.fields) {
       if (f.kind === 'file') { fileDefs.push({ name: f.name, label: f.label, required: !!f.required }); continue; }
       if (f.kind === 'group') {
@@ -56,7 +56,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       else if (v && f.kind === 'yesno' && !['Yes', 'No'].includes(v)) missing.push(f.label);
       if (v) data[f.name] = v;
     }
-    for (const a of availableAgreements(section)) fileDefs.push({ name: a.field, label: `Signed ${a.label}`, required: true });
+    for (const a of availableAgreements(section)) fileDefs.push({ name: a.field, label: a.uploadLabel, required: true, excel: a.excel });
 
     // Check every uploaded file: it must belong to this link, exist, be under 10 MB and really be a PDF, JPG or PNG.
     const checked: { def: (typeof fileDefs)[number]; key: string; name: string; size: number; mime: string }[] = [];
@@ -68,8 +68,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
         const info = await inspectFile(x.key);
         if (!info) return await fail(`"${x.name}" did not finish uploading. Please attach it again.`);
         if (info.size > MAX_BYTES) return await fail(`"${x.name}" is larger than 10 MB.`);
-        const mime = sniff(info.head);
-        if (!mime) return await fail(`"${x.name}" must be a PDF, JPG or PNG file.`);
+        const mime = def.excel ? sniffExcel(info.head) : sniff(info.head);
+        if (!mime) return await fail(def.excel ? `"${x.name}" must be the completed Excel (.xlsx) form.` : `"${x.name}" must be a PDF, JPG or PNG file.`);
         checked.push({ def, key: x.key, name: safeName(String(x.name ?? 'file')), size: info.size, mime });
       }
     }

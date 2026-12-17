@@ -8,7 +8,7 @@ export type Field =
   | { kind: 'textarea'; name: string; label: string; required?: boolean; hint?: string }
   | { kind: 'select'; name: string; label: string; options: string[]; required?: boolean; hint?: string }
   | { kind: 'yesno'; name: string; label: string; required?: boolean; hint?: string }
-  | { kind: 'file'; name: string; label: string; required?: boolean; hint?: string; multiple?: boolean }
+  | { kind: 'file'; name: string; label: string; required?: boolean; hint?: string; multiple?: boolean; excel?: boolean }
   | { kind: 'group'; name: string; label: string; count: number; fields: Field[]; hint?: string };
 
 export type Block = { title: string; intro?: string; fields: Field[] };
@@ -19,8 +19,13 @@ export type Section = {
   summary: string;
   managersOnly?: boolean;
   blocks: Block[];
-  agreements?: { file: string; label: string; field: string }[];
+  /** Documents to download, complete and upload back (agreements, the TWP single entry form). */
+  agreements?: Download[];
+  downloadsTitle?: string;
+  downloadsIntro?: string;
 };
+
+export type Download = { file: string; label: string; field: string; uploadLabel: string; excel?: boolean };
 
 const yes = (name: string, label: string): Field => ({ kind: 'yesno', name, label, required: true });
 
@@ -50,12 +55,13 @@ const twpBlocks = (): Block[] => [
     fields: [
       { kind: 'email', name: 'email', label: 'Email address', required: true },
       { kind: 'tel', name: 'phone', label: 'Phone number (with country code)', required: true },
+      { kind: 'tel', name: 'whatsapp', label: 'WhatsApp number (with country code)', hint: 'Leave blank if it is the same as your phone number' },
       { kind: 'text', name: 'country', label: 'Country of residence', required: true },
       { kind: 'text', name: 'address', label: 'Address', required: true },
       { kind: 'text', name: 'city', label: 'Town or city', required: true },
       { kind: 'text', name: 'state', label: 'State, province or region (optional)' },
       { kind: 'text', name: 'postal_code', label: 'Postal or ZIP code (optional)' },
-      { kind: 'text', name: 'visa_processing_mission', label: 'Nigerian embassy or high commission where the visa will be processed', required: true, hint: 'For example: High Commission of the Federal Republic of Nigeria in Malaysia' },
+      { kind: 'text', name: 'visa_processing_mission', label: 'Nigerian embassy or high commission where the visa will be processed', required: true },
     ],
   },
   {
@@ -76,36 +82,19 @@ const twpBlocks = (): Block[] => [
     title: 'Assignment details (TWP requirements, NCDMB)',
     intro: 'Your supervisor may help you complete this part.',
     fields: [
-      { kind: 'text', name: 'applicant_company', label: 'Applicant company', required: true, hint: 'For example: Schlumberger' },
-      { kind: 'text', name: 'nature_of_business', label: 'Nature of business in the oil and gas industry', required: true, hint: 'For example: Drilling' },
+      { kind: 'text', name: 'applicant_company', label: 'Applicant company', required: true },
       { kind: 'text', name: 'project', label: 'Project or work you will be deployed on', required: true },
       { kind: 'text', name: 'job_title', label: 'Job title', required: true },
-      { kind: 'text', name: 'project_location', label: 'Project location', required: true },
+      { kind: 'text', name: 'project_location', label: 'Location (country, state and city)', required: true },
       { kind: 'text', name: 'salary_in_nigeria', label: 'Salary while in Nigeria', required: true },
       { kind: 'textarea', name: 'reason_for_twp', label: 'Reason for inviting you to Nigeria on a temporary work permit', required: true },
       { kind: 'textarea', name: 'job_description', label: 'Job description for the position', required: true },
       { kind: 'textarea', name: 'scope_of_work', label: 'Scope of work to be done', required: true },
-      { kind: 'textarea', name: 'specialised_evidence', label: 'Evidence that the skilled services are specialised', required: true },
+      { kind: 'textarea', name: 'specialised_evidence', label: 'Evidence that the skilled services are specialised' },
       { kind: 'date', name: 'project_start', label: 'Project start date', required: true },
       { kind: 'date', name: 'project_end', label: 'Project end date', required: true },
       { kind: 'text', name: 'duration', label: 'Duration', required: true },
-      { kind: 'textarea', name: 'skills_for_nigerians', label: 'Skills to be acquired by the Nigerians who will work closely with you', required: true },
-    ],
-  },
-  {
-    title: 'Nigerian understudies',
-    intro: 'Nigerians who will work closely with you. Add up to two.',
-    fields: [
-      {
-        kind: 'group', name: 'understudies', label: 'Understudy', count: 2,
-        fields: [
-          { kind: 'text', name: 'name', label: 'Full name' },
-          { kind: 'text', name: 'job_title', label: 'Current job title' },
-          { kind: 'textarea', name: 'skills', label: 'Expected skills to be acquired' },
-          { kind: 'email', name: 'email', label: 'Email address' },
-          { kind: 'tel', name: 'phone', label: 'Phone number' },
-        ],
-      },
+      { kind: 'textarea', name: 'skills_for_nigerians', label: 'Skills to be acquired by the Nigerians who will work closely with you' },
     ],
   },
   {
@@ -123,6 +112,13 @@ const twpBlocks = (): Block[] => [
   },
 ];
 
+
+const singleEntryForm = {
+  agreements: [{ file: 'twp-single-entry-form.xlsx', label: 'TWP Single Entry Form', field: 'single_entry_form', uploadLabel: 'Completed TWP Single Entry Form', excel: true }],
+  downloadsTitle: 'TWP Single Entry Form',
+  downloadsIntro: 'Download the form, fill in every field on both sheets (the single entry form and the details of the Nigerian understudies), save it, then upload the completed Excel file here. All fields in the form are required.',
+};
+
 export const SECTIONS: Section[] = [
   {
     id: 'evisa',
@@ -139,16 +135,18 @@ export const SECTIONS: Section[] = [
       },
     ],
   },
-  { id: 'twp-sta', title: 'TWP FOR STA', summary: 'Temporary work permit: personal, travel and assignment details, understudies and documents.', blocks: twpBlocks() },
-  { id: 'twp-consultants', title: 'TWP FOR CONSULTANTS', summary: 'Temporary work permit for consultants: same details and documents as TWP FOR STA.', blocks: twpBlocks() },
+  { id: 'twp-sta', title: 'TWP FOR STA', summary: 'Temporary work permit: personal, travel and assignment details, documents and the single entry form.', blocks: twpBlocks(), ...singleEntryForm },
+  { id: 'twp-consultants', title: 'TWP FOR CONSULTANTS', summary: 'Temporary work permit for consultants: same details and documents as TWP FOR STA.', blocks: twpBlocks(), ...singleEntryForm },
   {
     id: 'ldap',
     title: 'LDAP',
     summary: 'LDAP SAP contractor registration, documents and signed agreements.',
     agreements: [
-      { file: 'non-employee-access-agreement.pdf', label: 'Non-Employee Access Agreement', field: 'signed_access_agreement' },
-      { file: 'naw-ip-confidentiality-agreement.pdf', label: 'NAW Contractor Intellectual Property and Confidential Information Agreement', field: 'signed_ip_agreement' },
+      { file: 'non-employee-access-agreement.pdf', label: 'Non-Employee Access Agreement', field: 'signed_access_agreement', uploadLabel: 'Signed Non-Employee Access Agreement' },
+      { file: 'naw-ip-confidentiality-agreement.pdf', label: 'NAW Contractor Intellectual Property and Confidential Information Agreement', field: 'signed_ip_agreement', uploadLabel: 'Signed NAW Contractor Intellectual Property and Confidential Information Agreement' },
     ],
+    downloadsTitle: 'Agreements',
+    downloadsIntro: 'Download each agreement, fill it in and sign it, then upload the signed copy. A clear scan or photo is fine.',
     blocks: [
       {
         title: 'Personal details (LDAP SAP contractor registration)',
@@ -196,10 +194,10 @@ export const SECTIONS: Section[] = [
         title: 'Contract and assignment details', intro: 'Your supervisor may help you complete this part.',
         fields: [
           { kind: 'select', name: 'contractor_type', label: 'Contractor type', required: true, options: [
-            'Retained for advising (for example lawyers, marketing, media advisers)',
+            'Retained for advising (lawyers, marketing, media advisers)',
             'Joint venture (SLB holds less than 50% ownership)',
-            'Engaged in generating activities (for example field drivers, operators, wellsite staff)',
-            'Office access requestor (for example cleaner, canteen staff)',
+            'Engaged in generating activities (field drivers, operators, wellsite staff)',
+            'Office access requestor (cleaners, canteen staff)',
             'Engaged in support activities requiring intranet',
           ] },
           { kind: 'select', name: 'contract_relationship', label: 'Contract', required: true, options: ['Direct contractual relationship with third party', 'Direct contractual relationship with SLB'] },
@@ -240,7 +238,7 @@ export const getSection = (id: string) => SECTIONS.find((s) => s.id === id);
 /** Every field of a section, flattened, for validation and display. */
 export function allFields(section: Section): Field[] {
   const fs = section.blocks.flatMap((b) => b.fields);
-  for (const a of section.agreements ?? []) fs.push({ kind: 'file', name: a.field, label: `Signed ${a.label}`, required: true });
+  for (const a of section.agreements ?? []) fs.push({ kind: 'file', name: a.field, label: a.uploadLabel, required: true });
   return fs;
 }
 

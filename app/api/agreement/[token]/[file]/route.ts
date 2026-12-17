@@ -6,7 +6,7 @@ import { hashToken } from '../../../../../lib/tokens';
 import { getSection } from '../../../../../lib/sections';
 import { AGREEMENTS_DIR, availableAgreements } from '../../../../../lib/agreements';
 
-// The blank agreements are served to anyone holding a live LDAP form. Because anyone can open the LDAP module
+// Blank documents (LDAP agreements, the TWP single entry form) are served to anyone holding a live form. Because anyone can open the LDAP module
 // (the client chose open self-service), the blank templates are effectively public. They hold no personal data;
 // only the signed copies, which go to private storage, are confidential.
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string; file: string }> }) {
@@ -18,6 +18,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   if (!a) return new NextResponse('Not found', { status: 404 });
   const data = await fs.readFile(path.join(AGREEMENTS_DIR, a.file));
   return new NextResponse(new Uint8Array(data), {
-    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${a.file}"`, 'Cache-Control': 'private, no-store' },
+    headers: { 'Content-Type': a.excel ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf', 'Content-Disposition': `attachment; filename="${a.file}"`, 'Cache-Control': 'private, no-store' },
   });
 }
