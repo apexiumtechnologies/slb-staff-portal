@@ -18,5 +18,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (n > 60) return NextResponse.json({ error: 'Too many uploads for this link.' }, { status: 429 });
   await q("insert into audit_log (role, action, target) values ('worker', 'upload_url', $1)", [inv.id]);
   const key = `pending/${inv.id}/${crypto.randomUUID()}.${ALLOWED.get(type)}`;
-  return NextResponse.json({ key, url: await createUploadUrl(key) });
+  try {
+    return NextResponse.json({ key, url: await createUploadUrl(key) });
+  } catch (e) {
+    console.error('upload-url', e instanceof Error ? e.message : e);
+    return NextResponse.json({ error: 'The upload service is not responding. Please try again in a few minutes.' }, { status: 503 });
+  }
 }

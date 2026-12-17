@@ -20,6 +20,30 @@ function sb() {
   return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 }
 
+let bucketReady: Promise<void> | null = null;
+/** Makes sure the private bucket exists, creating it with the portal's limits if it is missing. */
+export function ensureBucket(): Promise<void> {
+  if (!useSupabase) return Promise.resolve();
+  bucketReady ??= (async () => {
+    const client = sb();
+    const { data, error } = await client.storage.getBucket(bucket);
+    if (data && !error) {
+      if (data.public) throw new Error(`Storage bucket "${bucket}" is public. Make it private in Supabase.`);
+      return;
+    }
+    const created = await client.storage.createBucket(bucket, {
+      public: false,
+      fileSizeLimit: 10 * 1024 * 1024,
+      allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    });
+    if (created.error && !/already exists/i.test(created.error.message)) {
+      throw new Error(`Storage bucket "${bucket}" is not available: ${created.error.message}`);
+    }
+    console.log(`Created private storage bucket "${bucket}".`);
+  })().catch((e) => { bucketReady = null; throw e; });
+  return bucketReady;
+}
+
 export async function putFile(key: string, data: Buffer, mime: string) {
   if (useSupabase) {
     const { error } = await sb().storage.from(bucket).upload(key, data, { contentType: mime, upsert: false });
@@ -62,8 +86,12 @@ const sign = (s: string) => crypto.createHmac('sha256', signingKey()).update(s).
  */
 export async function createUploadUrl(key: string): Promise<string> {
   if (useSupabase) {
+    await ensureBucket();
     const { data, error } = await sb().storage.from(bucket).createSignedUploadUrl(key);
-    if (error || !data) throw new Error('Could not prepare upload');
+    if (error || !data) {
+      console.error('createSignedUploadUrl failed', { bucket, message: error?.message });
+      throw new Error('Could not prepare upload');
+    }
     return data.signedUrl;
   }
   const exp = Date.now() + 15 * 60_000;

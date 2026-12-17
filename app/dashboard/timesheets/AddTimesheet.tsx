@@ -18,7 +18,7 @@ export default function AddTimesheet() {
       for (const file of files) {
         if (file.size > 10 * 1024 * 1024) throw new Error(`"${file.name}" is larger than 10 MB.`);
         const r = await fetch('/api/timesheets/upload-url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: file.type, size: file.size }) });
-        const j = await r.json();
+        const j = await r.json().catch(() => ({ error: 'The server did not respond properly. Please try again in a few minutes.' }));
         if (!r.ok) throw new Error(j.error);
         const put = await fetch(j.url, { method: 'PUT', headers: { 'content-type': file.type }, body: file });
         if (!put.ok) throw new Error(`"${file.name}" failed to upload.`);
@@ -26,7 +26,7 @@ export default function AddTimesheet() {
       }
       const r = await fetch('/api/timesheets', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ month: fd.get('month'), title: fd.get('title'), notes: fd.get('notes'), files: uploaded }) });
-      const j = await r.json();
+      const j = await r.json().catch(() => ({ error: 'The server did not respond properly. Please try again in a few minutes.' }));
       if (!r.ok) throw new Error(j.error);
       form.reset();
       setMsg({ ok: true, text: 'Saved.' });

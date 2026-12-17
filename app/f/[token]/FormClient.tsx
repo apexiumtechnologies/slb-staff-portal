@@ -122,7 +122,7 @@ export default function FormClient({ token, sectionId, agreements }: {
         setStage(`Uploading ${i + 1} of ${toUpload.length}: ${file.name}`);
         setProgress(Math.round((i / Math.max(toUpload.length, 1)) * 100));
         const r = await fetch(`/api/upload-url/${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: file.type, size: file.size }) });
-        const j = await r.json();
+        const j = await r.json().catch(() => ({ error: 'The server did not respond properly. Please try again in a few minutes.' }));
         if (!r.ok) throw new Error(j.error || 'Upload could not start.');
         const put = await fetch(j.url, { method: 'PUT', headers: { 'content-type': file.type }, body: file });
         if (!put.ok) throw new Error(`"${file.name}" failed to upload. Please try again.`);

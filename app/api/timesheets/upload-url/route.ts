@@ -15,5 +15,10 @@ export async function POST(req: Request) {
   if (!TYPES[type]) return NextResponse.json({ error: 'Only PDF, Excel (.xlsx), JPG or PNG files are accepted.' }, { status: 400 });
   if (typeof size !== 'number' || size <= 0 || size > MAX_BYTES) return NextResponse.json({ error: 'Each file must be 10 MB or smaller.' }, { status: 400 });
   const key = `pending/timesheets/${crypto.randomUUID()}.${TYPES[type]}`;
-  return NextResponse.json({ key, url: await createUploadUrl(key) });
+  try {
+    return NextResponse.json({ key, url: await createUploadUrl(key) });
+  } catch (e) {
+    console.error('timesheet upload-url', e instanceof Error ? e.message : e);
+    return NextResponse.json({ error: 'The upload service is not responding. Please try again in a few minutes.' }, { status: 503 });
+  }
 }
