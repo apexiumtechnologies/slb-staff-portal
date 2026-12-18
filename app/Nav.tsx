@@ -16,7 +16,7 @@ export default function Nav({ role, active }: { role: Role; active?: 'records' |
         <Link href="/dashboard" className="brandmark">
           <img src="/slb-logo.png" alt="SLB" />
           <span className="divider" />
-          <span className="name">Staff Documents Portal<small>Managers</small></span>
+          <span className="name">SLB WORKFORCE HUB<small>Managers</small></span>
         </Link>
         <nav>
           <Link href="/dashboard" className={active === 'records' ? 'active' : ''}><IconFolder size={18} /> Records</Link>

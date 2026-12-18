@@ -61,7 +61,6 @@ const twpBlocks = (): Block[] => [
       { kind: 'text', name: 'city', label: 'Town or city', required: true },
       { kind: 'text', name: 'state', label: 'State, province or region (optional)' },
       { kind: 'text', name: 'postal_code', label: 'Postal or ZIP code (optional)' },
-      { kind: 'text', name: 'visa_processing_mission', label: 'Nigerian embassy or high commission where the visa will be processed', required: true },
     ],
   },
   {
@@ -83,6 +82,7 @@ const twpBlocks = (): Block[] => [
     intro: 'Your supervisor may help you complete this part.',
     fields: [
       { kind: 'text', name: 'applicant_company', label: 'Applicant company', required: true },
+      { kind: 'text', name: 'visa_processing_mission', label: 'Nigerian embassy or high commission where the visa will be processed', required: true },
       { kind: 'text', name: 'project', label: 'Project or work you will be deployed on', required: true },
       { kind: 'text', name: 'job_title', label: 'Job title', required: true },
       { kind: 'text', name: 'project_location', label: 'Location (country, state and city)', required: true },

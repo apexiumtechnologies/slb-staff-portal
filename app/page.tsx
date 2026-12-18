@@ -59,7 +59,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           <div className="grid2">
             <div>
               <span className="eyebrow">Personnel records</span>
-              <h1>Staff Documents Portal</h1>
+              <h1>SLB WORKFORCE HUB</h1>
               <p className="lead">Submit your visa, work permit and access documents in one place. Choose your module below, follow the instructions and submit. Your information is stored privately and only managers can open it.</p>
               <div className="chips">
                 <span className="chip"><IconShield size={16} /> Private storage</span>
@@ -133,7 +133,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           </div>
         </div>
       </main>
-      <footer className="site-foot">Staff Documents Portal · Built and maintained by Apexium Technologies</footer>
+      <footer className="site-foot">SLB WORKFORCE HUB · Built and maintained by Apexium Technologies</footer>
     </>
   );
 }

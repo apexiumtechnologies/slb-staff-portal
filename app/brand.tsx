@@ -56,7 +56,7 @@ export function PublicBar() {
         <Link href="/" className="brandmark">
           <img src="/slb-logo.png" alt="SLB" />
           <span className="divider" />
-          <span className="name">Staff Documents Portal<small>Personnel records</small></span>
+          <span className="name">SLB WORKFORCE HUB<small>Personnel records</small></span>
         </Link>
         <Link href="/" className="back" style={{ marginTop: 0 }}>All modules <IconArrow size={16} /></Link>
       </div>

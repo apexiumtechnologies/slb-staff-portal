@@ -4,7 +4,7 @@ import '@fontsource-variable/source-sans-3';
 import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Staff Documents Portal',
+  title: 'SLB WORKFORCE HUB',
   robots: { index: false, follow: false },
 };
 
