@@ -3,7 +3,7 @@ import Nav from '../../../Nav';
 import { requireRole } from '../../../../lib/auth';
 import { q, audit } from '../../../../lib/db';
 import { deleteFiles } from '../../../../lib/storage';
-import { getSection, type Field } from '../../../../lib/sections';
+import { getSection, applies, type Field } from '../../../../lib/sections';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,7 +70,7 @@ export default async function Record({ params }: { params: Promise<{ id: string 
             ))}
           </tbody></table>
         </div>
-        {section.blocks.filter((b) => b.fields.some((f) => f.kind !== 'file')).map((b) => (
+        {section.blocks.filter((b) => applies(b, section.categoryField ? String((s.data as Record<string, unknown>)[section.categoryField] ?? '') : '') && b.fields.some((f) => f.kind !== 'file')).map((b) => (
           <div className="card" key={b.title}>
             <h2>{b.title}</h2>
             <dl><Fields fields={b.fields} data={s.data} /></dl>

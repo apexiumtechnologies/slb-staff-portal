@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { pool } from '../../../../lib/db';
 import { hashToken } from '../../../../lib/tokens';
-import { getSection, nameFrom, type Field } from '../../../../lib/sections';
+import { getSection, nameFrom, type Field, applies } from '../../../../lib/sections';
 import { availableAgreements } from '../../../../lib/agreements';
 import { inspectFile } from '../../../../lib/storage';
 import { MAX_BYTES, sniff, sniffExcel, safeName } from '../../../../lib/files';
@@ -38,7 +38,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       return typeof v === 'string' ? v.trim().slice(0, f.kind === 'textarea' ? 4000 : 300) : '';
     };
     const fileDefs: { name: string; label: string; required: boolean; excel?: boolean }[] = [];
-    for (const b of section.blocks) for (const f of b.fields) {
+    const category = section.categoryField && typeof fields[section.categoryField] === 'string' ? (fields[section.categoryField] as string).trim() : '';
+    for (const b of section.blocks.filter((x) => applies(x, category))) for (const f of b.fields) {
       if (f.kind === 'file') { fileDefs.push({ name: f.name, label: f.label, required: !!f.required }); continue; }
       if (f.kind === 'group') {
         const items: Record<string, string>[] = [];
@@ -56,7 +57,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       else if (v && f.kind === 'yesno' && !['Yes', 'No'].includes(v)) missing.push(f.label);
       if (v) data[f.name] = v;
     }
-    for (const a of availableAgreements(section)) fileDefs.push({ name: a.field, label: a.uploadLabel, required: true, excel: a.excel });
+    for (const a of availableAgreements(section).filter((x) => applies(x, category))) fileDefs.push({ name: a.field, label: a.uploadLabel, required: true, excel: a.excel });
 
     // Check every uploaded file: it must belong to this link, exist, be under 10 MB and really be a PDF, JPG or PNG.
     const checked: { def: (typeof fileDefs)[number]; key: string; name: string; size: number; mime: string }[] = [];

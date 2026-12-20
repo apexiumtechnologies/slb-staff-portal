@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { getSection, type Field } from '../../../lib/sections';
+import { getSection, type Field, applies } from '../../../lib/sections';
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 const ACCEPT_XLSX = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -80,7 +80,7 @@ function Input({ f, prefix = '', errors, onError }: { f: Field; prefix?: string;
 }
 
 export default function FormClient({ token, sectionId, agreements }: {
-  token: string; sectionId: string; agreements: { file: string; label: string; field: string; uploadLabel: string; excel?: boolean; href: string }[];
+  token: string; sectionId: string; agreements: { file: string; label: string; field: string; uploadLabel: string; excel?: boolean; showFor?: string[]; href: string }[];
 }) {
   const section = getSection(sectionId)!;
   const [busy, setBusy] = useState(false);
@@ -93,7 +93,11 @@ export default function FormClient({ token, sectionId, agreements }: {
   const doneRef = useRef<HTMLDivElement>(null);
 
   const setFieldError = (n: string, m: string) => setErrors((e) => { const x = { ...e }; if (m) x[n] = m; else delete x[n]; return x; });
-  const steps = [...section.blocks.map((b) => b.title), ...(agreements.length ? [section.downloadsTitle ?? 'Agreements'] : []), 'Confirm and submit'];
+  // Some modules (LDAP) show parts only to certain categories of people.
+  const [category, setCategory] = useState('');
+  const blocks = section.blocks.filter((b) => applies(b, category));
+  const downloads = agreements.filter((a) => applies(a, category));
+  const steps = [...blocks.map((b) => b.title), ...(downloads.length ? [section.downloadsTitle ?? 'Agreements'] : []), 'Confirm and submit'];
   const stepId = (i: number) => `step-${i + 1}`;
   // Opening a module from further down the home page should start at the top of the form.
   useEffect(() => { if (!location.hash) window.scrollTo(0, 0); }, []);
@@ -117,7 +121,7 @@ export default function FormClient({ token, sectionId, agreements }: {
     for (const [k, v] of fd.entries()) {
       if (v instanceof File) {
         if (v.size === 0) continue;
-        const p = fileProblem(v, agreements.some((a) => a.field === k && a.excel));
+        const p = fileProblem(v, downloads.some((a) => a.field === k && a.excel));
         if (p) { setFieldError(k, p); document.getElementById(k)?.focus(); return fail(p); }
         toUpload.push({ field: k, file: v });
       } else fields[k] = v;
@@ -169,8 +173,9 @@ export default function FormClient({ token, sectionId, agreements }: {
           <ol>{steps.map((s, i) => <li key={s}><a href={`#${stepId(i)}`}><span className="dot">{i + 1}</span>{s}</a></li>)}</ol>
         </nav>
       )}
-      <form onSubmit={submit} aria-busy={busy}>
-        {section.blocks.map((b, bi) => (
+      <form onSubmit={submit} aria-busy={busy}
+        onChange={(e) => { const t = e.target as unknown as HTMLSelectElement; if (section.categoryField && t.name === section.categoryField) setCategory(t.value); }}>
+        {blocks.map((b, bi) => (
           <section className="card formcard" key={b.title} id={stepId(bi)} aria-labelledby={`${stepId(bi)}-h`}>
             <div className="formcard-head">
               <span className="stepno">Section {bi + 1} of {steps.length}</span>
@@ -189,14 +194,14 @@ export default function FormClient({ token, sectionId, agreements }: {
             </div>
           </section>
         ))}
-        {agreements.length > 0 && (
-          <section className="card formcard" id={stepId(section.blocks.length)} aria-labelledby="agreements-h">
+        {downloads.length > 0 && (
+          <section className="card formcard" id={stepId(blocks.length)} aria-labelledby="agreements-h">
             <div className="formcard-head">
-              <span className="stepno">Section {section.blocks.length + 1} of {steps.length}</span>
+              <span className="stepno">Section {blocks.length + 1} of {steps.length}</span>
               <h2 id="agreements-h">{section.downloadsTitle ?? 'Agreements'}</h2>
               {section.downloadsIntro && <p className="muted">{section.downloadsIntro}</p>}
             </div>
-            {agreements.map((a) => (
+            {downloads.map((a) => (
               <div key={a.field} className="agreement">
                 <a href={a.href} className="btn secondary">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19.5h16" /></svg>

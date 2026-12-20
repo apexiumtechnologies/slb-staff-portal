@@ -11,7 +11,8 @@ export type Field =
   | { kind: 'file'; name: string; label: string; required?: boolean; hint?: string; multiple?: boolean; excel?: boolean }
   | { kind: 'group'; name: string; label: string; count: number; fields: Field[]; hint?: string };
 
-export type Block = { title: string; intro?: string; fields: Field[] };
+/** showFor: the block only applies to people in these categories (see Section.categoryField). */
+export type Block = { title: string; intro?: string; fields: Field[]; showFor?: string[] };
 
 export type Section = {
   id: 'evisa' | 'twp-sta' | 'twp-consultants' | 'ldap' | 'timesheet';
@@ -23,9 +24,20 @@ export type Section = {
   agreements?: Download[];
   downloadsTitle?: string;
   downloadsIntro?: string;
+  /** A select field whose answer decides which blocks and downloads apply. */
+  categoryField?: string;
 };
 
-export type Download = { file: string; label: string; field: string; uploadLabel: string; excel?: boolean };
+export type Download = { file: string; label: string; field: string; uploadLabel: string; excel?: boolean; showFor?: string[] };
+
+/** Whether a block or download applies, given the person's category. */
+export const applies = (x: { showFor?: string[] }, category: string) => !x.showFor || x.showFor.includes(category);
+
+const INTL_CONSULTANT = 'International consultant';
+const INTL_EMPLOYEE = 'International employee';
+const LOCAL_CONSULTANT = 'Local consultant';
+const LOCAL_EMPLOYEE = 'Local employee';
+const INTERNATIONAL = [INTL_CONSULTANT, INTL_EMPLOYEE];
 
 const yes = (name: string, label: string): Field => ({ kind: 'yesno', name, label, required: true });
 
@@ -140,16 +152,24 @@ export const SECTIONS: Section[] = [
   {
     id: 'ldap',
     title: 'LDAP',
-    summary: 'Download, fill in and upload the LDAP forms, and attach your documents.',
+    summary: 'For consultants and employees: your documents, the LDAP forms, and TWP details, contract or SOW where they apply.',
+    categoryField: 'category',
     agreements: [
       { file: 'ldap-sap-contractor-registration.pdf', label: 'LDAP SAP Contractor Registration', field: 'ldap_registration', uploadLabel: 'Completed LDAP SAP Contractor Registration' },
       { file: 'non-employee-access-agreement.pdf', label: 'Non-Employee Access Agreement', field: 'signed_access_agreement', uploadLabel: 'Signed Non-Employee Access Agreement' },
       { file: 'naw-ip-confidentiality-agreement.pdf', label: 'NAW Contractor Intellectual Property and Confidential Information Agreement', field: 'signed_ip_agreement', uploadLabel: 'Signed NAW Contractor Intellectual Property and Confidential Information Agreement' },
+      { file: 'twp-single-entry-form.xlsx', label: 'TWP Single Entry Form (for international consultants and employees)', field: 'single_entry_form', uploadLabel: 'Completed TWP Single Entry Form (Excel, both sheets filled)', excel: true, showFor: INTERNATIONAL },
     ],
-    downloadsTitle: 'LDAP forms',
+    downloadsTitle: 'Forms to download',
     downloadsIntro: 'Download each form, fill it in and sign it, then upload the completed copy. A clear scan or photo is fine.',
     blocks: [
-      { title: 'Your details', fields: [{ kind: 'text', name: 'full_name', label: 'Full name', required: true }] },
+      {
+        title: 'Your details',
+        fields: [
+          { kind: 'text', name: 'full_name', label: 'Full name', required: true },
+          { kind: 'select', name: 'category', label: 'I am a', options: [INTL_CONSULTANT, INTL_EMPLOYEE, LOCAL_CONSULTANT, LOCAL_EMPLOYEE], required: true, hint: 'The form shows the parts that apply to you.' },
+        ],
+      },
       {
         title: 'Documents', intro: 'PDF, JPG or PNG, up to 10 MB each.',
         fields: [
@@ -159,6 +179,26 @@ export const SECTIONS: Section[] = [
           { kind: 'file', name: 'offer_letter', label: 'Offer letter', required: true },
           { kind: 'file', name: 'cv', label: 'Current CV', required: true },
         ],
+      },
+      ...twpBlocks().map((b): Block => ({
+        ...b,
+        title: `TWP: ${b.title.replace(/ \(E-TWP\)| \(TWP requirements, NCDMB\)/, '')}`,
+        intro: ['For international consultants and employees.', b.intro].filter(Boolean).join(' '),
+        // CV and medical certificate are already in Documents above.
+        fields: b.fields.filter((f) => f.name !== 'cv' && f.name !== 'medical_certificate'),
+        showFor: INTERNATIONAL,
+      })),
+      {
+        title: 'Contract (for local consultants)',
+        intro: 'Upload the contract the company gave you.',
+        showFor: [LOCAL_CONSULTANT],
+        fields: [{ kind: 'file', name: 'contract', label: 'Contract', required: true }],
+      },
+      {
+        title: 'SOW (Statement of Work, only for international consultants)',
+        intro: 'Upload your Statement of Work.',
+        showFor: [INTL_CONSULTANT],
+        fields: [{ kind: 'file', name: 'sow', label: 'Statement of Work (SOW)', required: true }],
       },
     ],
   },
