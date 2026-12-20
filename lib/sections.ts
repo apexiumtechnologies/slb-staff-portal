@@ -34,7 +34,7 @@ export type Download = { file: string; label: string; field: string; uploadLabel
 export const applies = (x: { showFor?: string[] }, category: string) => !x.showFor || x.showFor.includes(category);
 
 const INTL_CONSULTANT = 'International consultant';
-const INTL_EMPLOYEE = 'International employee';
+const INTL_EMPLOYEE = 'Employee';
 const LOCAL_CONSULTANT = 'Local consultant';
 const INTERNATIONAL = [INTL_CONSULTANT, INTL_EMPLOYEE];
 
@@ -157,7 +157,7 @@ export const SECTIONS: Section[] = [
       { file: 'ldap-sap-contractor-registration.pdf', label: 'LDAP SAP Contractor Registration', field: 'ldap_registration', uploadLabel: 'Completed LDAP SAP Contractor Registration' },
       { file: 'non-employee-access-agreement.pdf', label: 'Non-Employee Access Agreement', field: 'signed_access_agreement', uploadLabel: 'Signed Non-Employee Access Agreement' },
       { file: 'naw-ip-confidentiality-agreement.pdf', label: 'NAW Contractor Intellectual Property and Confidential Information Agreement', field: 'signed_ip_agreement', uploadLabel: 'Signed NAW Contractor Intellectual Property and Confidential Information Agreement' },
-      { file: 'twp-single-entry-form.xlsx', label: 'TWP Single Entry Form (for international consultants and employees)', field: 'single_entry_form', uploadLabel: 'Completed TWP Single Entry Form (Excel, both sheets filled)', excel: true, showFor: INTERNATIONAL },
+      { file: 'twp-single-entry-form.xlsx', label: 'TWP Single Entry Form (for employees and international consultants)', field: 'single_entry_form', uploadLabel: 'Completed TWP Single Entry Form (Excel, both sheets filled)', excel: true, showFor: INTERNATIONAL },
     ],
     downloadsTitle: 'Forms to download',
     downloadsIntro: 'Download each form, fill it in and sign it, then upload the completed copy. A clear scan or photo is fine.',
@@ -182,7 +182,7 @@ export const SECTIONS: Section[] = [
       ...twpBlocks().map((b): Block => ({
         ...b,
         title: `TWP: ${b.title.replace(/ \(E-TWP\)| \(TWP requirements, NCDMB\)/, '')}`,
-        intro: ['For international consultants and employees.', b.intro].filter(Boolean).join(' '),
+        intro: ['For employees and international consultants.', b.intro].filter(Boolean).join(' '),
         // CV and medical certificate are already in Documents above.
         fields: b.fields.filter((f) => f.name !== 'cv' && f.name !== 'medical_certificate'),
         showFor: INTERNATIONAL,
