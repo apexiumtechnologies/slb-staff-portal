@@ -36,7 +36,6 @@ export const applies = (x: { showFor?: string[] }, category: string) => !x.showF
 const INTL_CONSULTANT = 'International consultant';
 const INTL_EMPLOYEE = 'International employee';
 const LOCAL_CONSULTANT = 'Local consultant';
-const LOCAL_EMPLOYEE = 'Local employee';
 const INTERNATIONAL = [INTL_CONSULTANT, INTL_EMPLOYEE];
 
 const yes = (name: string, label: string): Field => ({ kind: 'yesno', name, label, required: true });
@@ -167,7 +166,7 @@ export const SECTIONS: Section[] = [
         title: 'Your details',
         fields: [
           { kind: 'text', name: 'full_name', label: 'Full name', required: true },
-          { kind: 'select', name: 'category', label: 'I am a', options: [INTL_CONSULTANT, INTL_EMPLOYEE, LOCAL_CONSULTANT, LOCAL_EMPLOYEE], required: true, hint: 'The form shows the parts that apply to you.' },
+          { kind: 'select', name: 'category', label: 'I am a', options: [INTL_CONSULTANT, INTL_EMPLOYEE, LOCAL_CONSULTANT], required: true, hint: 'The form shows the parts that apply to you.' },
         ],
       },
       {
